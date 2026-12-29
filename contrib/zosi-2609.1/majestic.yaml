@@ -1,0 +1,133 @@
+system:
+  webPort: 80
+  httpsPort: 443
+  logLevel: debug
+  plugins: true
+isp:
+  antiFlicker: disabled
+  slowShutter: disabled
+  rawMode: slow
+  dis: false
+  memMode: reduction
+  lowDelay: false
+  yuvCompression: auto
+  iris:
+    type: none
+    manual: false
+    holdValue: 610
+    kp: 7000
+    ki: 100
+    kd: 3000
+    minPwmDuty: 250
+    maxPwmDuty: 950
+    openPwmDuty: 800
+  blkCnt: 5
+  sensorConfig: /etc/sensors/sc2235p_i2c_dc_1080p_line.ini
+  iqProfile: /etc/sensors/iq/sc2235.ini
+image:
+  mirror: false
+  flip: false
+  contrast: 50
+  hue: 50
+  saturation: 50
+  luminance: 50
+  rotate: 0
+  tuning: false
+video0:
+  codec: h264
+  fps: 25
+  bitrate: 2048
+  adjustBitrate: false
+  osd: true
+  rcMode: vbr
+  profile: main
+  crop: []
+  enabled: true
+  gopSize: "2"
+  size: 1920x1080
+  gopMode: normal
+  svct: "off"
+  sliceUnits: 0
+  sliceBytes: 0
+video1:
+  codec: h264
+  fps: 25
+  bitrate: 256
+  adjustBitrate: true
+  osd: true
+  rcMode: vbr
+  profile: main
+  crop: []
+  size: 640x360
+  enabled: true
+  gopMode: normal
+  svct: "off"
+  sliceUnits: 0
+  sliceBytes: 0
+  gopSize: "2"
+jpeg:
+  enabled: true
+  qfactor: 50
+  fps: 5
+  osd: true
+  rtsp: false
+  tuned: "off"
+osd:
+  enabled: true
+  template: "%d.%m.%Y %H:%M:%S"
+  font: /usr/share/fonts/truetype/UbuntuMono-Regular.ttf
+  size: "1.0"
+  weight: normal
+  outline: true
+  anchor: proportional
+  offsetX: "0"
+  offsetY: "0"
+  posX: 16
+  posY: 16
+  bgAlpha: 25
+  privacyMasks: []
+audio:
+  enabled: false
+  volume: 30
+  srate: 8000
+  codec: opus
+  outputEnabled: false
+  outputVolume: 30
+rtsp:
+  enabled: true
+  port: 554
+nightMode:
+  colorToGray: true
+  irCutSingleInvert: false
+  lightMonitor: true
+  lightSensorInvert: true
+  monitorDelay: 2
+  enabled: true
+  irCutPin1: 0
+  irCutPin2: 1
+  pinSwitchDelayUs: 150
+  dncDelay: 120
+  minThreshold: 0
+  maxThreshold: 0
+  lightSensorPin: 66
+  backlightPin: 55
+motionDetect:
+  enabled: false
+  visualize: false
+  debug: false
+records:
+  enabled: false
+  path: /mnt/mmcblk0p1/%F
+  split: 20
+  maxUsage: 95
+outgoing:
+  enabled: false
+watchdog:
+  enabled: true
+  timeout: 300
+hls:
+  enabled: false
+mdns:
+  enabled: true
+onvif:
+  enabled: true
