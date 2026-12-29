@@ -48,11 +48,6 @@ define ZG2332M_PLUGIN_INSTALL_TARGET_CMDS
 		$(TARGET_DIR)/usr/sbin/ae-guard
 	$(INSTALL) -m 755 -D $(@D)/S96ae-guard \
 		$(TARGET_DIR)/etc/init.d/S96ae-guard
-	# The image no longer ships a majestic.yaml, and majestic fills in its own
-	# defaults for what the file does not say: name only what the plugin needs.
-	if [ ! -e $(TARGET_DIR)/etc/majestic.yaml ]; then \
-		printf 'system:\n  plugins: true\n' > $(TARGET_DIR)/etc/majestic.yaml; \
-	fi
 endef
 
 $(eval $(generic-package))

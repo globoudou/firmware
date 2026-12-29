@@ -21,6 +21,12 @@ for f in usr/lib/sensors/libsns_sc2235p_i2c_dc.so \
     [ -e "$TARGET_DIR/$f" ] || { echo "post-build-hook.sh: $f missing"; exit 1; }
 done
 
+# rootfs_script.sh deletes /etc/majestic.yaml from every image, and runs before
+# this hook. This camera needs one: it loads the plugin and names the pins of
+# the light sensor, the IR-cut filter and the infrared lamp.
+install -m 644 "$(dirname "$0")/src/majestic.yaml" "$TARGET_DIR/etc/majestic.yaml"
+grep -q '^  plugins: true' "$TARGET_DIR/etc/majestic.yaml" || { echo "post-build-hook.sh: plugin not enabled"; exit 1; }
+
 SO="$TARGET_DIR/usr/lib/hisilicon.so"
 CONF="$TARGET_DIR/etc/majestic-ae.conf"
 GUARD="$TARGET_DIR/usr/sbin/ae-guard"
