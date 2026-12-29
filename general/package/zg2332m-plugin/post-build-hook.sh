@@ -9,6 +9,18 @@ set -eu
 TARGET_DIR="${1:-}"
 [ -n "$TARGET_DIR" ] || { echo "post-build-hook.sh: TARGET_DIR arg missing"; exit 1; }
 
+# This image serves one camera, whose sensor is an SC2235P. The drivers and
+# profiles of the other sensors cost about 230 KB of the 5760 KB rootfs slot,
+# and the image does not fit without them gone.
+for d in usr/lib/sensors etc/sensors; do
+    [ -d "$TARGET_DIR/$d" ] || { echo "post-build-hook.sh: no $d"; exit 1; }
+    find "$TARGET_DIR/$d" ! -type d ! -name '*sc2235*' -delete
+done
+for f in usr/lib/sensors/libsns_sc2235p_i2c_dc.so \
+         etc/sensors/sc2235p_i2c_dc_1080p_line.ini etc/sensors/iq/sc2235.ini; do
+    [ -e "$TARGET_DIR/$f" ] || { echo "post-build-hook.sh: $f missing"; exit 1; }
+done
+
 SO="$TARGET_DIR/usr/lib/hisilicon.so"
 CONF="$TARGET_DIR/etc/majestic-ae.conf"
 GUARD="$TARGET_DIR/usr/sbin/ae-guard"

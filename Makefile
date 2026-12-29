@@ -223,6 +223,13 @@ ifneq ($(wildcard $(TARGET)/images/firmware.bin),)
 	@$(call CHECK_SIZE,firmware.bin,$(shell expr $(subst ",,$(BR2_OPENIPC_FLASH_SIZE)) \* 1024 - $$(( $(or $(BR2_OPENIPC_NOR_FIRMWARE_OFFSET),0x50000) / 1024 )) - 320))
 	@$(call CHECK_KERNEL_READ)
 	@$(call REPACK_NOR_SPLIT)
+ifeq ($(BR2_PACKAGE_ZG2332M_PLUGIN),y)
+# The ZG2332M cameras in service boot 1792k(kernel),5760k(rootfs) slots, set in
+# their U-Boot environment. Same kernel and rootfs as firmware.bin, packaged for
+# those slots, so they upgrade without touching the environment. The size check
+# fails the build rather than ship an image that would run over the overlay.
+	@$(call PREPARE_REPACK,uImage,1792,rootfs.squashfs,5760,nor)
+endif
 else
 ifeq ($(BR2_TARGET_ROOTFS_SQUASHFS),y)
 ifeq ($(BR2_OPENIPC_FLASH_SIZE),"8")
