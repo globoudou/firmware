@@ -28,6 +28,14 @@ FALLBACK=/var/run/network.fallback
 POLL=1
 DOWN_AFTER=2
 SETTLE=5
+# Cable branche mais isole (switch alimente, liaison montante coupee) : la
+# porteuse reste, et le bail garde le trafic jusqu'a son expiration. On sonde
+# la passerelle toutes les PROBE_EVERY passes ; apres PROBE_FAILS echecs de
+# suite, et seulement si elle repond par wlan0, eth0 rend son bail puis en
+# redemande un en boucle. Routeur eteint : elle ne repond nulle part, donc
+# rien ne bouge et l'adresse du cable reste en place.
+PROBE_EVERY=10
+PROBE_FAILS=3
 
 set_wireless() {
 	path=/etc/wireless
@@ -215,6 +223,20 @@ link_state() {
 	fi
 }
 
+gateway() {
+	ip -4 route show dev "$1" | awk '$1 == "default" { for (i = 2; i < NF; i++) if ($i == "via") { print $(i + 1); exit } }'
+}
+
+# 0 quand la passerelle se tait sur eth0 mais repond sur wlan0.
+eth0_isolated() {
+	gw=$(gateway eth0)
+	[ -n "$gw" ] || return 1
+	arping -q -f -c 2 -w 2 -I eth0 "$gw" >/dev/null 2>&1 && return 1
+	wgw=$(gateway wlan0)
+	[ -n "$wgw" ] || return 1
+	arping -q -f -c 2 -w 2 -I wlan0 "$wgw" >/dev/null 2>&1
+}
+
 watch() {
 	trap '' HUP
 	trap 'rm -f "$WATCHER"; exit 0' TERM INT
@@ -228,8 +250,28 @@ watch() {
 	state=pending
 	lost=0
 	renew=
+	tick=0
+	dead=0
 	while :; do
 		link_state
+		if [ "$state:$link" = up:up ]; then
+			tick=$((tick + 1))
+			if [ $tick -ge $PROBE_EVERY ]; then
+				tick=0
+				if eth0_isolated; then dead=$((dead + 1)); else dead=0; fi
+				if [ $dead -ge $PROBE_FAILS ] && dhcp_pid; then
+					logger -t network "eth0 has a link but no gateway; wlan0 carries the traffic"
+					kill -USR2 "$upid" 2>/dev/null
+					sleep 1
+					kill -USR1 "$upid" 2>/dev/null
+					state=isolated
+					dead=0
+				fi
+			fi
+		elif [ "$state:$link" = isolated:up ] && [ -n "$(gateway eth0)" ]; then
+			logger -t network "eth0 has its gateway back"
+			state=up
+		fi
 		case "$state:$link" in
 		pending:up)
 			ifup eth0
@@ -247,7 +289,7 @@ watch() {
 			fi
 			lost=0
 			;;
-		settling:down | up:down)
+		settling:down | up:down | isolated:down)
 			lost=$((lost + 1))
 			limit=$DOWN_AFTER
 			[ "$state" = settling ] && limit=$SETTLE
@@ -269,7 +311,7 @@ watch() {
 				logger -t network "eth0 link back, bringing it up"
 			lost=0
 			;;
-		up:admin | settling:admin)
+		up:admin | settling:admin | isolated:admin)
 			state=admin
 			;;
 		admin:up | admin:down)
