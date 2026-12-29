@@ -47,6 +47,12 @@ on:
         description: 'Single board defconfig (e.g. hi3516ev100_lite). Empty = full matrix.'
         type: string
         default: ''
+      # Untick to compile only: the image stays an artifact of the run, no
+      # release is written, and RELEASE_TOKEN is not needed.
+      publish:
+        description: 'Write the releases (nightly, latest). Off = build only.'
+        type: boolean
+        default: true
 
 # Cancel a PR's earlier run when a new commit lands on it. The matrix is ~96
 # jobs and there was no group here, so every push started another full matrix
@@ -226,7 +232,7 @@ jobs:
       #
       # Skipped on pull_request, which neither publishes nor has the secret.
       - name: Prove the release credential can write
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !(github.event_name == 'workflow_dispatch' && inputs.publish == false)
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -723,6 +729,7 @@ jobs:
     if: >-
       !cancelled() &&
       github.event_name != 'pull_request' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.publish == false) &&
       needs.preflight.outputs.should_build == 'true' &&
       contains(fromJSON('["success", "failure"]'), needs.buildroot.result)
     runs-on: ubuntu-latest
